@@ -1,6 +1,10 @@
+const http = require("http");
 const app = require("./app");
 const PORT = 3000;
 const pool = require("./database/connection.js")
+const server = http.createServer(app);
+
+const { iniciarWebSocket } = require("./websocket/websocket");
 
 async function testarConexao() {
   try {
@@ -16,8 +20,11 @@ async function testarConexao() {
 
 async function main() {
   await testarConexao();
-  app.listen(PORT, () => {
+  iniciarWebSocket(server);
+
+  server.listen(PORT, () => {
     console.log(`Servidor rodando na porta ${PORT}`);
   });
 }
+
 main();

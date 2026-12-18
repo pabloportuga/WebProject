@@ -15,6 +15,17 @@ node src/server.js
 
 docker exec -it chat-postgres psql -U postgres -d chatapp
 
+websocat ws://localhost:3000
+
+Comandos básicos do psql:
+\l listar todos os bancos de dados
+\c chatapp para conectar com o bano
+\dt para listar as tabelas
+\d x estrutura da tabela x
+\q sair
+select * from x;
+
+
 curl -X POST http://localhost:3000/users -H "Content-Type: application/json" -d '{"username":"Pablo","email":"pablo@gmail.com","password":"123456789"}'
 
 curl -X POST http://localhost:3000/users -H "Content-Type: application/json" -d '{"username":"Rosa","email":"rosa@gmail.com","password":"123456789"}'
