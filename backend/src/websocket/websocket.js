@@ -1,49 +1,62 @@
 const WebSocket = require("ws");
-const jwt = require("jsonwebtoken")
-require('dotenv').config();
+const verifyToken = require("../utils/verifyToken");
+require("dotenv").config();
 
 function iniciarWebSocket(server) {
-  const wss = new WebSocket.Server({
-    server
-  });
-  wss.on("connection", (socket) => {
-    console.log("Cliente conectado ao WebSocket");
-
-    socket.on("message", (message) => {
-      const token = message.toString().trim();
-
-      try {
-        const decoded = jwt.verify(
-          token,
-          process.env.JWT_SECRET
-        );
-
-        socket.user = decoded;
-
-        console.log("Usuário autenticado:", socket.user);
-
-        socket.send(JSON.stringify({
-          message: "Autenticado com sucesso!"
-        }));
-
-      } catch (error) {
-        console.error("Erro JWT:", error.message);
-
-        socket.send(JSON.stringify({
-          message: "Token inválido ou expirado!"
-        }));
-
-        socket.close();
-      }
+    const wss = new WebSocket.Server({
+        noServer: true
     });
 
-    socket.on("close", () => {
-      console.log("Cliente desconectado!");
+    server.on("upgrade", (request, socket, head) => {
+        const authorization = request.headers.authorization;
+
+        if (!authorization || !authorization.startsWith("Bearer ")) {
+            socket.write(
+                "HTTP/1.1 401 Unauthorized\r\n" +
+                "Connection: close\r\n\r\n"
+            );
+            socket.destroy();
+            return;
+        }
+
+        const token = authorization.split(" ")[1];
+
+        let user;
+
+        try {
+            user = verifyToken(token);
+        } catch (error) {
+            console.error("Erro JWT:", error.message);
+
+            socket.write(
+                "HTTP/1.1 401 Unauthorized\r\n" +
+                "Connection: close\r\n\r\n"
+            );
+            socket.destroy();
+            return;
+        }
+
+        wss.handleUpgrade(request, socket, head, (ws) => {
+            ws.user = user;
+            wss.emit("connection", ws, request);
+        });
     });
-  });
-  return wss;
+
+    wss.on("connection", (socket) => {
+        console.log("Cliente autenticado:", socket.user);
+
+        socket.on("message", (message) => {
+            console.log("Mensagem recebida:", message.toString());
+        });
+
+        socket.on("close", () => {
+            console.log("Cliente desconectado!");
+        });
+    });
+
+    return wss;
 }
 
 module.exports = {
-  iniciarWebSocket
+    iniciarWebSocket
 };
