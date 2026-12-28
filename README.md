@@ -9,13 +9,17 @@
 
 Comandos úteis
 
-docker compose up -d
+docker compose up -d 
 
 node src/server.js
 
+node client/websocket-client.js
+
 docker exec -it chat-postgres psql -U postgres -d chatapp
 
-websocat ws://localhost:3000
+websocat \
+  -H='Authorization: Bearer SEU_TOKEN_AQUI' \
+  ws://localhost:3000
 
 Comandos básicos do psql:
 \l listar todos os bancos de dados
