@@ -2,6 +2,8 @@ const WebSocket = require("ws");
 const verifyToken = require("../utils/verifyToken");
 require("dotenv").config();
 
+const usersConnected = new Map();
+
 function iniciarWebSocket(server) {
     const wss = new WebSocket.Server({
         noServer: true
@@ -42,19 +44,29 @@ function iniciarWebSocket(server) {
         });
     });
 
-    wss.on("connection", (socket) => {
-        console.log("Cliente autenticado:", socket.user);
+  wss.on("connection", (socket) => {
+    console.log("Cliente autenticado:", socket.user);
+    if (usersConnected.has(socket.user.id)) {
+      let socketOutdated = usersConnected.get(socket.user.id);
+      console.log("Conexão anterior desconectada!")
+      socketOutdated.close(4001, "Conexão substituida por outra sessão")
+      usersConnected.delete(socket.user.id);
+    }
+    usersConnected.set(socket.user.id, socket);
 
-        socket.on("message", (message) => {
-            console.log("Mensagem recebida:", message.toString());
-        });
+    console.log("Cliente adicionado no map", socket.user);
 
-        socket.on("close", () => {
-            console.log("Cliente desconectado!");
-        });
+    socket.on("message", (message) => {
+      console.log("Mensagem recebida:", message.toString());
     });
-
-    return wss;
+    socket.on("close", (code, reason) => {
+      if (usersConnected.get(socket.user.id) === socket) {
+        usersConnected.delete(socket.user.id);
+      }
+      console.log("Conexão encerrada:", code, reason.toString());
+    });
+  });
+  return wss;
 }
 
 module.exports = {
