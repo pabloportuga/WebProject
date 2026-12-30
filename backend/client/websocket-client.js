@@ -73,6 +73,7 @@ function conectarWebSocket(token) {
 
     socket.on("message", (message) => {
         console.log("Servidor:", message.toString());
+        rl.prompt(true);
     });
 
     socket.on("close", (code, reason) => {
@@ -87,7 +88,15 @@ function conectarWebSocket(token) {
     function perguntarMensagem() {
         rl.question("> ", (message) => {
             if (socket.readyState === WebSocket.OPEN) {
-                socket.send(message);
+                const obj = {
+                    type: "message:send",
+                    payload: {
+                        chatId: 1,
+                        content: message
+                    }
+                };
+                
+                socket.send(JSON.stringify(obj));
                 perguntarMensagem();
             } else {
                 rl.close();

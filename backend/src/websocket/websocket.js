@@ -57,7 +57,62 @@ function iniciarWebSocket(server) {
     console.log("Cliente adicionado no map", socket.user);
 
     socket.on("message", (message) => {
-      console.log("Mensagem recebida:", message.toString());
+        let obj;
+        try{
+            obj = JSON.parse(message);
+        } catch (error){
+            socket.send(JSON.stringify({
+                type: "error",
+                payload:{
+                    code: "INVALID_JSON",
+                    message: "Formato JSON inválido"
+                }
+            }));
+            return;
+        }
+
+        if (
+            typeof obj.type !== "string" || 
+            obj.type !== "message:send"
+        ){
+            socket.send(JSON.stringify({
+                type: "error",
+                payload: {
+                    code: "UNKNOWN_EVENT",
+                    message: "Tipo de evento desconhecido."
+                }
+            }));
+            return;
+        }
+        if(
+            typeof obj.payload !== "object" ||
+            obj.payload === null ||
+            !Number.isInteger(obj.payload.chatId) ||
+            obj.payload.chatId <= 0 ||
+            typeof obj.payload.content !== "string" ||
+            obj.payload.content.trim() === ""
+        ){
+            socket.send(JSON.stringify({
+                type: "error",
+                payload: {
+                    code: "INVALID_PAYLOAD",
+                    message: "Dados inválidos."
+                }
+            }));
+            return;
+        }
+
+        console.log("Tipo:", obj.type);
+        console.log("Payload:", obj.payload.chatId);
+        console.log("Conteúdo:", obj.payload.content);
+        
+        socket.send(JSON.stringify({
+            type: "message:received",
+            payload: {
+                message: "Mensagem recebida pelo servidor!"
+            }
+        }));
+      
     });
     socket.on("close", (code, reason) => {
       if (usersConnected.get(socket.user.id) === socket) {
