@@ -1,5 +1,7 @@
 const WebSocket = require("ws");
 const verifyToken = require("../utils/verifyToken");
+const pool = require("../database/connection")
+const { createMessage } = require("../services/messageService");
 require("dotenv").config();
 
 const usersConnected = new Map();
@@ -56,7 +58,7 @@ function iniciarWebSocket(server) {
 
     console.log("Cliente adicionado no map", socket.user);
 
-    socket.on("message", (message) => {
+    socket.on("message", async (message) => {
         let obj;
         try{
             obj = JSON.parse(message);
@@ -112,7 +114,46 @@ function iniciarWebSocket(server) {
                 message: "Mensagem recebida pelo servidor!"
             }
         }));
-      
+
+        try {
+            const novaMensagem =  await createMessage(
+                obj.payload.chatId, 
+                socket.user.id, 
+                obj.payload.content
+            );
+            console.log("Nova mensagem:", novaMensagem);
+            socket.send(JSON.stringify({
+                type: "message:sent",
+                payload: {
+                    message: novaMensagem
+                }
+            }));
+        } catch (error) {
+             if (error.message === "NOT_CHAT_MEMBER") {
+                socket.send(JSON.stringify({
+                    type: "error",
+                    payload: {
+                        code: "NOT_CHAT_MEMBER",
+                        message: "Você não participa desse chat!"
+                    }
+                }));
+                return;
+            }
+
+            console.error("Erro ao salvar mensagem:", error);
+
+            socket.send(JSON.stringify({
+                type: "error",
+                payload: {
+                    code: "INTERNAL_ERROR",
+                    message: "Não foi possível enviar a mensagem."
+                }
+            }));
+        }
+
+        
+
+
     });
     socket.on("close", (code, reason) => {
       if (usersConnected.get(socket.user.id) === socket) {
